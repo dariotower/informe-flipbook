@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Informe de Gestión | Flipbook</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/css/page-flip.css">
+
+  <style>
+    :root {
+      --bg: #eeeeee;
+      --panel: #ffffff;
+      --text: #222222;
+      --muted: #666666;
+      --border: #d8d8d8;
+      --accent: #f58220;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    #app {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    #topbar {
+      height: 50px;
+      padding: 0 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #title {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #status {
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #book-wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 12px;
+    }
+
+    #book {
+      width: 100%;
+      height: 100%;
+    }
+
+    .page {
+      background: white;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .page::after {
+      content: attr(data-page);
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      color: rgba(0,0,0,.35);
+      pointer-events: none;
+    }
+
+    .page canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .page-loading {
+      width: 100%;
+      height: 100%;
+      min-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #999;
+      font-size: 13px;
+      background: linear-gradient(90deg, #fafafa, #ffffff, #fafafa);
+    }
+
+    #controls {
+      min-height: 58px;
+      padding: 8px 10px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button,
+    .button-link {
+      appearance: none;
+      border: 1px solid #222;
+      background: #fff;
+      color: #222;
+      padding: 8px 13px;
+      font-size: 14px;
+      line-height: 1;
+      border-radius: 0;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+    }
+
+    button:hover,
+    .button-link:hover {
+      background: #f5f5f5;
+    }
+
+    button:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    #counter {
+      min-width: 92px;
+      text-align: center;
+      font-size: 13px;
+      color: #333;
+    }
+
+    #pageInput {
+      width: 64px;
+      padding: 7px 8px;
+      border: 1px solid #bbb;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    #loading-box {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 20px 24px;
+      max-width: 340px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    }
+
+    #loading-title {
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    #loading-detail {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 700px) {
+      #topbar {
+        height: 46px;
+      }
+
+      #title {
+        font-size: 13px;
+      }
+
+      #status {
+        display: none;
+      }
+
+      #book-wrap {
+        padding: 8px;
+      }
+
+      #controls {
+        min-height: 62px;
+      }
+
+      button,
+      .button-link {
+        padding: 9px 12px;
+        font-size: 14px;
+      }
+
+      #counter {
+        min-width: 78px;
+      }
+
+      #fullscreenBtn,
+      #downloadLink {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="loading-screen">
+  <div id="loading-box">
+    <div id="loading-title">Cargando informe…</div>
+    <div id="loading-detail">Preparando el visor tipo libro.</div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="topbar">
+    <div id="title">Informe de Gestión | 2022–2026</div>
+    <div id="status">Vista libro</div>
+  </div>
+
+  <div id="book-wrap">
+    <div id="book"></div>
+  </div>
+
+  <div id="controls">
+    <button id="firstBtn" type="button">Inicio</button>
+    <button id="prevBtn" type="button">Anterior</button>
+
+    <div id="counter">— / —</div>
+
+    <button id="nextBtn" type="button">Siguiente</button>
+    <button id="lastBtn" type="button">Final</button>
+
+    <input id="pageInput" type="number" min="1" placeholder="Pág." />
+    <button id="goBtn" type="button">Ir</button>
+
+    <button id="fullscreenBtn" type="button">Pantalla completa</button>
+    <a id="downloadLink" class="button-link" href="pdf/informes.pdf" target="_blank" rel="noopener">Ver PDF</a>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+
+<script>
+  const PDF_URL = "pdf/informes.pdf";
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  const bookEl = document.getElementById("book");
+  const wrapEl = document.getElementById("book-wrap");
+  const loadingScreen = document.getElementById("loading-screen");
+  const loadingDetail = document.getElementById("loading-detail");
+  const counterEl = document.getElementById("counter");
+  const pageInput = document.getElementById("pageInput");
+
+  const firstBtn = document.getElementById("firstBtn");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const lastBtn = document.getElementById("lastBtn");
+  const goBtn = document.getElementById("goBtn");
+  const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+  let pdfDoc = null;
+  let pageFlip = null;
+  let totalPages = 0;
+  let renderedPages = new Set();
+  let renderQueue = new Set();
+  let lastResizeWidth = window.innerWidth;
+  let resizeTimer = null;
+
+  function isMobile() {
+    return window.innerWidth <= 700;
+  }
+
+  function getBookSize() {
+    const wrapW = wrapEl.clientWidth;
+    const wrapH = wrapEl.clientHeight;
+    const ratio = 1.414; // A4 vertical aproximado.
+
+    if (isMobile()) {
+      let height = wrapH - 16;
+      let width = height / ratio;
+
+      if (width > wrapW - 16) {
+        width = wrapW - 16;
+        height = width * ratio;
+      }
+
+      return {
+        width: Math.max(260, Math.floor(width)),
+        height: Math.max(360, Math.floor(height))
+      };
+    }
+
+    let height = wrapH - 24;
+    let singleWidth = height / ratio;
+
+    if ((singleWidth * 2) > wrapW - 24) {
+      singleWidth = (wrapW - 24) / 2;
+      height = singleWidth * ratio;
+    }
+
+    return {
+      width: Math.max(280, Math.floor(singleWidth)),
+      height: Math.max(390, Math.floor(height))
+    };
+  }
+
+  function createBlankPages() {
+    bookEl.innerHTML = "";
+
+    for (let i = 1; i <= totalPages; i++) {
+      const page = document.createElement("div");
+      page.className = "page";
+      page.dataset.page = i;
+      page.dataset.pageNumber = i;
+
+      const loading = document.createElement("div");
+      loading.className = "page-loading";
+      loading.textContent = "Página " + i;
+
+      page.appendChild(loading);
+      bookEl.appendChild(page);
+    }
+  }
+
+  async function renderPage(pageNumber) {
+    if (!pdfDoc) return;
+    if (renderedPages.has(pageNumber)) return;
+    if (renderQueue.has(pageNumber)) return;
+    if (pageNumber < 1 || pageNumber > totalPages) return;
+
+    renderQueue.add(pageNumber);
+
+    const pageContainer = bookEl.querySelector("[data-page-number=\"" + pageNumber + "\"]");
+    if (!pageContainer) {
+      renderQueue.delete(pageNumber);
+      return;
+    }
+
+    try {
+      const size = getBookSize();
+      const pdfPage = await pdfDoc.getPage(pageNumber);
+      const viewportBase = pdfPage.getViewport({ scale: 1 });
+
+      const scaleX = size.width / viewportBase.width;
+      const scaleY = size.height / viewportBase.height;
+      const scale = Math.min(scaleX, scaleY) * 1.8;
+
+      const viewport = pdfPage.getViewport({ scale });
+
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { alpha: false });
+
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+
+      await pdfPage.render({
+        canvasContext: context,
+        viewport: viewport
+      }).promise;
+
+      pageContainer.innerHTML = "";
+      pageContainer.appendChild(canvas);
+
+      renderedPages.add(pageNumber);
+    } catch (error) {
+      pageContainer.innerHTML = "";
+      const errorBox = document.createElement("div");
+      errorBox.className = "page-loading";
+      errorBox.textContent = "No se pudo cargar la página " + pageNumber;
+      pageContainer.appendChild(errorBox);
+      console.error(error);
+    } finally {
+      renderQueue.delete(pageNumber);
+    }
+  }
+
+  async function renderNearbyPages() {
+    if (!pageFlip) return;
+
+    const currentIndex = pageFlip.getCurrentPageIndex();
+    const currentPage = currentIndex + 1;
+    const range = isMobile() ? 3 : 5;
+
+    for (let i = currentPage - range; i <= currentPage + range; i++) {
+      renderPage(i);
+    }
+  }
+
+  function updateCounter() {
+    if (!pageFlip) return;
+
+    const currentPage = pageFlip.getCurrentPageIndex() + 1;
+
+    counterEl.textContent = currentPage + " / " + totalPages;
+    pageInput.value = currentPage;
+    pageInput.max = totalPages;
+
+    prevBtn.disabled = currentPage <= 1;
+    firstBtn.disabled = currentPage <= 1;
+    nextBtn.disabled = currentPage >= totalPages;
+    lastBtn.disabled = currentPage >= totalPages;
+
+    sessionStorage.setItem("flipbookCurrentPage", String(currentPage));
+
+    renderNearbyPages();
+  }
+
+  function getSavedPageIndex() {
+    const saved = parseInt(sessionStorage.getItem("flipbookCurrentPage") || "1", 10);
+    if (isNaN(saved)) return 0;
+    return Math.max(0, Math.min(saved - 1, totalPages - 1));
+  }
+
+  async function init() {
+    try {
+      loadingDetail.textContent = "Leyendo PDF…";
+
+      pdfDoc = await pdfjsLib.getDocument(PDF_URL).promise;
+      totalPages = pdfDoc.numPages;
+
+      loadingDetail.textContent = "Preparando " + totalPages + " páginas…";
+
+      createBlankPages();
+
+      const size = getBookSize();
+
+      pageFlip = new St.PageFlip(bookEl, {
+        width: size.width,
+        height: size.height,
+        size: "fixed",
+        minWidth: 260,
+        maxWidth: 1200,
+        minHeight: 360,
+        maxHeight: 1600,
+        showCover: false,
+        usePortrait: isMobile(),
+        mobileScrollSupport: true,
+        drawShadow: true,
+        flippingTime: 650,
+        useMouseEvents: true,
+        showPageCorners: true,
+        disableFlipByClick: false,
+        clickEventForward: true
+      });
+
+      pageFlip.loadFromHTML(document.querySelectorAll(".page"));
+      pageFlip.on("flip", updateCounter);
+
+      const startIndex = getSavedPageIndex();
+
+      await renderPage(startIndex + 1);
+      await renderPage(startIndex + 2);
+      await renderPage(startIndex + 3);
+
+      if (startIndex > 0) {
+        pageFlip.flip(startIndex);
+      }
+
+      updateCounter();
+
+      loadingScreen.style.display = "none";
+    } catch (error) {
+      loadingDetail.textContent = "No se pudo cargar el PDF. Revisá que el archivo esté en pdf/informes.pdf.";
+      console.error(error);
+    }
+  }
+
+  function goToPage(page) {
+    if (!pageFlip) return;
+
+    if (isNaN(page)) return;
+    if (page < 1) page = 1;
+    if (page > totalPages) page = totalPages;
+
+    renderPage(page);
+    renderPage(page + 1);
+    renderPage(page - 1);
+
+    pageFlip.flip(page - 1);
+  }
+
+  firstBtn.addEventListener("click", () => {
+    goToPage(1);
+  });
+
+  prevBtn.addEventListener("click", () => {
+    if (pageFlip) pageFlip.flipPrev();
+  });
+
+  nextBtn.addEventListener("click", () => {
+    if (pageFlip) pageFlip.flipNext();
+  });
+
+  lastBtn.addEventListener("click", () => {
+    goToPage(totalPages);
+  });
+
+  goBtn.addEventListener("click", () => {
+    goToPage(parseInt(pageInput.value, 10));
+  });
+
+  pageInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      goToPage(parseInt(pageInput.value, 10));
+    }
+  });
+
+  fullscreenBtn.addEventListener("click", async () => {
+    const element = document.documentElement;
+
+    if (!document.fullscreenElement) {
+      if (element.requestFullscreen) {
+        await element.requestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+
+    resizeTimer = setTimeout(() => {
+      const widthDifference = Math.abs(window.innerWidth - lastResizeWidth);
+      const crossedBreakpoint =
+        (lastResizeWidth <= 700 && window.innerWidth > 700) ||
+        (lastResizeWidth > 700 && window.innerWidth <= 700);
+
+      if (widthDifference > 140 || crossedBreakpoint) {
+        if (pageFlip) {
+          const currentPage = pageFlip.getCurrentPageIndex() + 1;
+          sessionStorage.setItem("flipbookCurrentPage", String(currentPage));
+        }
+        window.location.reload();
+      }
+    }, 350);
+  });
+
+  init();
+</script>
+
+</body>
+</html>
